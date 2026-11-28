@@ -20,8 +20,9 @@
       "sound": { "wav": "" },
       "tts": { "enabled": false, "text": "" },
       "popup": {
-        "title": "Claude Code",
+        "title": "Claude Code · {session}",
         "text": "任务完成",
+        "subtitle": "{cwd}",
         "duration_ms": 5000,
         "accent": "info"
       }
@@ -31,8 +32,9 @@
       "sound": { "wav": "" },
       "tts": { "enabled": false, "text": "" },
       "popup": {
-        "title": "Claude Code · 任务中断",
+        "title": "Claude Code · {session} · 任务中断",
         "text": "API 异常：{error}",
+        "subtitle": "{cwd}",
         "duration_ms": 10000,
         "accent": "error"
       }
@@ -42,8 +44,9 @@
       "sound": { "wav": "" },
       "tts": { "enabled": false, "text": "" },
       "popup": {
-        "title": "Claude Code",
+        "title": "Claude Code · {session}",
         "text": "需要你的授权：{tool}",
+        "subtitle": "{cwd}",
         "duration_ms": 8000,
         "accent": "warning"
       }
@@ -53,8 +56,9 @@
       "sound": { "wav": "" },
       "tts": { "enabled": false, "text": "" },
       "popup": {
-        "title": "Claude Code",
+        "title": "Claude Code · {session}",
         "text": "需要你回答：{question}",
+        "subtitle": "{cwd}",
         "duration_ms": 8000,
         "accent": "warning"
       }
@@ -64,8 +68,9 @@
       "sound": { "wav": "" },
       "tts": { "enabled": false, "text": "" },
       "popup": {
-        "title": "Claude Code",
+        "title": "Claude Code · {session}",
         "text": "Claude 正在等待你",
+        "subtitle": "{cwd}",
         "duration_ms": 5000,
         "accent": "info"
       }

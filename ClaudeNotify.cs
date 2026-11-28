@@ -233,7 +233,7 @@ namespace ClaudeNotify
                 float scale = GetDpiScale();
                 Color accent = AccentColor(ev.Accent);
                 using (var form = new ToastForm(Replace(ev.PopupTitle, vars), Replace(ev.PopupText, vars),
-                                                ev.DurationMs, accent, scale))
+                                                Replace(ev.PopupSubtitle, vars), ev.DurationMs, accent, scale))
                 {
                     Application.Run(form);
                 }
@@ -400,7 +400,61 @@ namespace ClaudeNotify
             vars["detail"] = Truncate(Json.Str(input, "error_details", ""), 200);
             vars["question"] = Truncate(ExtractQuestion(input), 100);
             vars["notification"] = Truncate(Json.Str(input, "message", ""), 100);
+
+            string sessionId = Json.Str(input, "session_id", "");
+            string cwd = Json.Str(input, "cwd", "");
+            string sessionName = GetSessionName(sessionId);
+            if (string.IsNullOrEmpty(sessionName)) sessionName = CwdName(cwd);
+            if (string.IsNullOrEmpty(sessionName))
+                sessionName = sessionId.Length > 8 ? sessionId.Substring(0, 8) : sessionId;
+            vars["session"] = sessionName;
+            vars["cwd"] = cwd;
+            vars["cwd_name"] = CwdName(cwd);
             return vars;
+        }
+
+        /// <summary>从 ~/.claude/sessions/*.json 中按 session_id 查找会话名称（如 singboxgui-23）。</summary>
+        private static string GetSessionName(string sessionId)
+        {
+            if (string.IsNullOrEmpty(sessionId)) return "";
+            try
+            {
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".claude", "sessions");
+                if (!Directory.Exists(dir)) return "";
+                string best = "";
+                long bestTs = -1;
+                foreach (string file in Directory.GetFiles(dir, "*.json"))
+                {
+                    try
+                    {
+                        var d = Json.DeserializeDict(File.ReadAllText(file, Encoding.UTF8));
+                        if (d == null) continue;
+                        if (!string.Equals(Json.Str(d, "sessionId", ""), sessionId,
+                                           StringComparison.OrdinalIgnoreCase)) continue;
+                        string name = Json.Str(d, "name", "");
+                        if (string.IsNullOrEmpty(name)) continue;
+                        long ts = 0;
+                        object raw;
+                        if (d.TryGetValue("updatedAt", out raw) && raw != null)
+                        {
+                            try { ts = Convert.ToInt64(raw); } catch { }
+                        }
+                        if (ts >= bestTs) { best = name; bestTs = ts; }
+                    }
+                    catch { }
+                }
+                return best;
+            }
+            catch { return ""; }
+        }
+
+        private static string CwdName(string cwd)
+        {
+            if (string.IsNullOrEmpty(cwd)) return "";
+            try { return Path.GetFileName(cwd.TrimEnd('\\', '/')); }
+            catch { return ""; }
         }
 
         private static string ExtractQuestion(Dictionary<string, object> input)
@@ -667,6 +721,7 @@ namespace ClaudeNotify
         public string TtsText = "";
         public string PopupTitle = "Claude Code";
         public string PopupText = "";
+        public string PopupSubtitle = "";
         public int DurationMs = 5000;
         public string Accent = "info";
 
@@ -726,6 +781,7 @@ namespace ClaudeNotify
             {
                 e.PopupTitle = Json.Str(pop, "title", "Claude Code");
                 e.PopupText = Json.Str(pop, "text", "");
+                e.PopupSubtitle = Json.Str(pop, "subtitle", "");
                 e.DurationMs = Json.Int(pop, "duration_ms", 5000);
                 e.Accent = Json.Str(pop, "accent", "info");
             }
@@ -801,8 +857,9 @@ namespace ClaudeNotify
             var done = new EventPolicy();
             done.Channels = new List<string> { "sound", "popup" };
             done.Wav = @"C:\Windows\Media\Windows Notify System Generic.wav";
-            done.PopupTitle = "Claude Code";
+            done.PopupTitle = "Claude Code · {session}";
             done.PopupText = "任务完成";
+            done.PopupSubtitle = "{cwd}";
             done.DurationMs = 5000;
             done.Accent = "info";
             p.Events["done"] = done;
@@ -812,8 +869,9 @@ namespace ClaudeNotify
             err.Wav = @"C:\Windows\Media\Windows Error.wav";
             err.TtsEnabled = true;
             err.TtsText = "任务中断，{error}";
-            err.PopupTitle = "Claude Code · 任务中断";
+            err.PopupTitle = "Claude Code · {session} · 任务中断";
             err.PopupText = "API 异常：{error}";
+            err.PopupSubtitle = "{cwd}";
             err.DurationMs = 10000;
             err.Accent = "error";
             p.Events["api_error"] = err;
@@ -821,8 +879,9 @@ namespace ClaudeNotify
             var perm = new EventPolicy();
             perm.Channels = new List<string> { "sound", "popup" };
             perm.Wav = @"C:\Windows\Media\Windows Notify Messaging.wav";
-            perm.PopupTitle = "Claude Code";
+            perm.PopupTitle = "Claude Code · {session}";
             perm.PopupText = "需要你的授权：{tool}";
+            perm.PopupSubtitle = "{cwd}";
             perm.DurationMs = 8000;
             perm.Accent = "warning";
             p.Events["permission"] = perm;
@@ -830,16 +889,18 @@ namespace ClaudeNotify
             var q = new EventPolicy();
             q.Channels = new List<string> { "sound", "popup" };
             q.Wav = @"C:\Windows\Media\Windows Notify Calendar.wav";
-            q.PopupTitle = "Claude Code";
+            q.PopupTitle = "Claude Code · {session}";
             q.PopupText = "需要你回答：{question}";
+            q.PopupSubtitle = "{cwd}";
             q.DurationMs = 8000;
             q.Accent = "warning";
             p.Events["question"] = q;
 
             var idle = new EventPolicy();
             idle.Channels = new List<string> { "popup" };
-            idle.PopupTitle = "Claude Code";
+            idle.PopupTitle = "Claude Code · {session}";
             idle.PopupText = "Claude 正在等待你";
+            idle.PopupSubtitle = "{cwd}";
             idle.DurationMs = 5000;
             idle.Accent = "info";
             p.Events["idle"] = idle;
@@ -1137,15 +1198,17 @@ namespace ClaudeNotify
     {
         private readonly string _title;
         private readonly string _text;
+        private readonly string _subtitle;
         private readonly Color _accent;
         private readonly float _scale;
         private readonly int _durationMs;
         private System.Windows.Forms.Timer _timer;
 
-        public ToastForm(string title, string text, int durationMs, Color accent, float scale)
+        public ToastForm(string title, string text, string subtitle, int durationMs, Color accent, float scale)
         {
             _title = title ?? "";
             _text = text ?? "";
+            _subtitle = subtitle ?? "";
             _durationMs = durationMs;
             _accent = accent;
             _scale = scale <= 0 ? 1f : scale;
@@ -1163,8 +1226,9 @@ namespace ClaudeNotify
             int padX = (int)(16 * _scale);
             int padY = (int)(13 * _scale);
             int titleH = (int)(28 * _scale);
-            int bodyH = (int)(50 * _scale);
-            int height = padY * 2 + titleH + bodyH;
+            int bodyH = (int)(26 * _scale);
+            int subtitleH = string.IsNullOrEmpty(_subtitle) ? 0 : (int)(20 * _scale);
+            int height = padY * 2 + titleH + bodyH + subtitleH;
             Size = new Size(width, height);
 
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
@@ -1242,13 +1306,24 @@ namespace ClaudeNotify
 
             using (var titleFont = new Font("Microsoft YaHei UI", 11f * _scale, FontStyle.Bold, GraphicsUnit.Point))
             using (var bodyFont = new Font("Microsoft YaHei UI", 10f * _scale, FontStyle.Regular, GraphicsUnit.Point))
+            using (var subFont = new Font("Microsoft YaHei UI", 8.5f * _scale, FontStyle.Regular, GraphicsUnit.Point))
             using (var titleBrush = new SolidBrush(Color.FromArgb(242, 242, 247)))
             using (var bodyBrush = new SolidBrush(Color.FromArgb(196, 196, 208)))
+            using (var subBrush = new SolidBrush(Color.FromArgb(138, 138, 152)))
+            using (var sf = new StringFormat())
             {
+                sf.Trimming = StringTrimming.EllipsisCharacter;
+                sf.FormatFlags = StringFormatFlags.NoWrap;
+
                 g.DrawString(_title, titleFont, titleBrush,
-                    new RectangleF(left, top, width, (int)(26 * _scale)));
+                    new RectangleF(left, top, width, (int)(26 * _scale)), sf);
                 g.DrawString(_text, bodyFont, bodyBrush,
-                    new RectangleF(left, top + (int)(28 * _scale), width, (int)(50 * _scale)));
+                    new RectangleF(left, top + (int)(28 * _scale), width, (int)(24 * _scale)), sf);
+                if (!string.IsNullOrEmpty(_subtitle))
+                {
+                    g.DrawString(_subtitle, subFont, subBrush,
+                        new RectangleF(left, top + (int)(52 * _scale), width, (int)(18 * _scale)), sf);
+                }
             }
         }
 

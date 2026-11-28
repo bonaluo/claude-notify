@@ -19,7 +19,13 @@
       "channels": ["sound"],
       "sound": { "wav": "C:\\Windows\\Media\\Windows Notify System Generic.wav" },
       "tts": { "enabled": false, "text": "" },
-      "popup": { "title": "", "text": "", "duration_ms": 5000, "accent": "info" }
+      "popup": {
+        "title": "Claude Code · {session}",
+        "text": "任务完成",
+        "subtitle": "{cwd}",
+        "duration_ms": 5000,
+        "accent": "info"
+      }
     },
     "api_error": {
       "channels": ["sound"],
@@ -31,25 +37,49 @@
         ]
       },
       "tts": { "enabled": true, "text": "任务中断，{error}" },
-      "popup": { "title": "", "text": "", "duration_ms": 10000, "accent": "error" }
+      "popup": {
+        "title": "Claude Code · {session} · 任务中断",
+        "text": "API 异常：{error}",
+        "subtitle": "{cwd}",
+        "duration_ms": 10000,
+        "accent": "error"
+      }
     },
     "permission": {
       "channels": ["sound"],
       "sound": { "wav": "C:\\Windows\\Media\\Windows Notify Messaging.wav" },
       "tts": { "enabled": false, "text": "" },
-      "popup": { "title": "", "text": "", "duration_ms": 8000, "accent": "warning" }
+      "popup": {
+        "title": "Claude Code · {session}",
+        "text": "需要你的授权：{tool}",
+        "subtitle": "{cwd}",
+        "duration_ms": 8000,
+        "accent": "warning"
+      }
     },
     "question": {
       "channels": ["sound"],
       "sound": { "wav": "C:\\Windows\\Media\\Windows Notify Calendar.wav" },
       "tts": { "enabled": false, "text": "" },
-      "popup": { "title": "", "text": "", "duration_ms": 8000, "accent": "warning" }
+      "popup": {
+        "title": "Claude Code · {session}",
+        "text": "需要你回答：{question}",
+        "subtitle": "{cwd}",
+        "duration_ms": 8000,
+        "accent": "warning"
+      }
     },
     "idle": {
       "channels": ["sound"],
       "sound": { "wav": "C:\\Windows\\Media\\Windows Ding.wav" },
       "tts": { "enabled": false, "text": "" },
-      "popup": { "title": "", "text": "", "duration_ms": 5000, "accent": "info" }
+      "popup": {
+        "title": "Claude Code · {session}",
+        "text": "Claude 正在等待你",
+        "subtitle": "{cwd}",
+        "duration_ms": 5000,
+        "accent": "info"
+      }
     }
   }
 }
