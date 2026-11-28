@@ -1,0 +1,74 @@
+{
+  "name": "standard",
+  "description": "标准策略：任务完成/错误/权限/提问都使用 声音 + 弹窗；静音时改为弹窗，锁屏时改为声音，静音且锁屏不提示。",
+  "fallback": {
+    "enabled": true,
+    "when_muted": "popup",
+    "when_locked": "sound",
+    "when_muted_and_locked": "none"
+  },
+  "max_alert": {
+    "enabled": false,
+    "unmute": true,
+    "volume": 60,
+    "restore": true
+  },
+  "throttle_ms": 1500,
+  "events": {
+    "done": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify System Generic.wav" },
+      "tts": { "enabled": false, "text": "任务完成" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "任务完成",
+        "duration_ms": 5000,
+        "accent": "info"
+      }
+    },
+    "api_error": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Error.wav" },
+      "tts": { "enabled": true, "text": "任务中断，{error}" },
+      "popup": {
+        "title": "Claude Code · 任务中断",
+        "text": "API 异常：{error}",
+        "duration_ms": 10000,
+        "accent": "error"
+      }
+    },
+    "permission": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify Messaging.wav" },
+      "tts": { "enabled": false, "text": "需要授权" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "需要你的授权：{tool}",
+        "duration_ms": 8000,
+        "accent": "warning"
+      }
+    },
+    "question": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify Calendar.wav" },
+      "tts": { "enabled": false, "text": "需要你回答" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "需要你回答：{question}",
+        "duration_ms": 8000,
+        "accent": "warning"
+      }
+    },
+    "idle": {
+      "channels": ["popup"],
+      "sound": { "wav": "" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "Claude 正在等待你",
+        "duration_ms": 5000,
+        "accent": "info"
+      }
+    }
+  }
+}

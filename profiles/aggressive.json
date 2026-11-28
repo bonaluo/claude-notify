@@ -1,0 +1,74 @@
+{
+  "name": "aggressive",
+  "description": "强力策略：全部事件 声音 + TTS + 弹窗；自动取消静音并把音量调到 70%，提示结束后恢复原状态。默认不启用，需手动把 current.txt 改为 aggressive。",
+  "fallback": {
+    "enabled": true,
+    "when_muted": "popup",
+    "when_locked": "sound",
+    "when_muted_and_locked": "none"
+  },
+  "max_alert": {
+    "enabled": true,
+    "unmute": true,
+    "volume": 70,
+    "restore": true
+  },
+  "throttle_ms": 1500,
+  "events": {
+    "done": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify System Generic.wav" },
+      "tts": { "enabled": true, "text": "任务完成" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "任务完成",
+        "duration_ms": 6000,
+        "accent": "success"
+      }
+    },
+    "api_error": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Error.wav" },
+      "tts": { "enabled": true, "text": "任务中断，{error}，请及时处理" },
+      "popup": {
+        "title": "Claude Code · 任务中断",
+        "text": "API 异常：{error}",
+        "duration_ms": 12000,
+        "accent": "error"
+      }
+    },
+    "permission": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify Messaging.wav" },
+      "tts": { "enabled": true, "text": "需要你的授权" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "需要你的授权：{tool}",
+        "duration_ms": 10000,
+        "accent": "warning"
+      }
+    },
+    "question": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify Calendar.wav" },
+      "tts": { "enabled": true, "text": "需要你回答" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "需要你回答：{question}",
+        "duration_ms": 10000,
+        "accent": "warning"
+      }
+    },
+    "idle": {
+      "channels": ["sound", "popup"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Ding.wav" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "Claude 正在等待你",
+        "duration_ms": 6000,
+        "accent": "info"
+      }
+    }
+  }
+}

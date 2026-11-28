@@ -1,0 +1,55 @@
+{
+  "name": "sound-only",
+  "description": "仅声音策略：所有事件只播放提示音（错误事件附带 TTS）；静音时改为弹窗，锁屏时仍用声音，静音且锁屏不提示。",
+  "fallback": {
+    "enabled": true,
+    "when_muted": "popup",
+    "when_locked": "sound",
+    "when_muted_and_locked": "none"
+  },
+  "max_alert": {
+    "enabled": false,
+    "unmute": true,
+    "volume": 60,
+    "restore": true
+  },
+  "throttle_ms": 1500,
+  "events": {
+    "done": {
+      "channels": ["sound"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify System Generic.wav" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": { "title": "", "text": "", "duration_ms": 5000, "accent": "info" }
+    },
+    "api_error": {
+      "channels": ["sound"],
+      "sound": {
+        "wav": "C:\\Windows\\Media\\Windows Error.wav",
+        "beeps": [
+          { "freq": 800, "duration": 180, "gap": 120 },
+          { "freq": 600, "duration": 280, "gap": 0 }
+        ]
+      },
+      "tts": { "enabled": true, "text": "任务中断，{error}" },
+      "popup": { "title": "", "text": "", "duration_ms": 10000, "accent": "error" }
+    },
+    "permission": {
+      "channels": ["sound"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify Messaging.wav" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": { "title": "", "text": "", "duration_ms": 8000, "accent": "warning" }
+    },
+    "question": {
+      "channels": ["sound"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Notify Calendar.wav" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": { "title": "", "text": "", "duration_ms": 8000, "accent": "warning" }
+    },
+    "idle": {
+      "channels": ["sound"],
+      "sound": { "wav": "C:\\Windows\\Media\\Windows Ding.wav" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": { "title": "", "text": "", "duration_ms": 5000, "accent": "info" }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "name": "quiet",
+  "description": "安静策略：所有事件只弹窗不发声；静音时仍然弹窗；锁屏时不提示（无人看屏幕，也不发声）。",
+  "fallback": {
+    "enabled": true,
+    "when_muted": "popup",
+    "when_locked": "none",
+    "when_muted_and_locked": "none"
+  },
+  "max_alert": {
+    "enabled": false,
+    "unmute": true,
+    "volume": 60,
+    "restore": true
+  },
+  "throttle_ms": 1500,
+  "events": {
+    "done": {
+      "channels": ["popup"],
+      "sound": { "wav": "" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "任务完成",
+        "duration_ms": 5000,
+        "accent": "info"
+      }
+    },
+    "api_error": {
+      "channels": ["popup"],
+      "sound": { "wav": "" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": {
+        "title": "Claude Code · 任务中断",
+        "text": "API 异常：{error}",
+        "duration_ms": 10000,
+        "accent": "error"
+      }
+    },
+    "permission": {
+      "channels": ["popup"],
+      "sound": { "wav": "" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "需要你的授权：{tool}",
+        "duration_ms": 8000,
+        "accent": "warning"
+      }
+    },
+    "question": {
+      "channels": ["popup"],
+      "sound": { "wav": "" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "需要你回答：{question}",
+        "duration_ms": 8000,
+        "accent": "warning"
+      }
+    },
+    "idle": {
+      "channels": ["popup"],
+      "sound": { "wav": "" },
+      "tts": { "enabled": false, "text": "" },
+      "popup": {
+        "title": "Claude Code",
+        "text": "Claude 正在等待你",
+        "duration_ms": 5000,
+        "accent": "info"
+      }
+    }
+  }
+}

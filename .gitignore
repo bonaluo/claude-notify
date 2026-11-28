@@ -1,0 +1,13 @@
+# 编译产物
+ClaudeNotify.exe
+*.pdb
+*.pdb
+*.obj
+
+# 运行时文件
+logs/
+current.txt
+
+# 其他
+*.user
+*.tmp
