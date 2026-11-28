@@ -1,11 +1,11 @@
 # 编译产物
 ClaudeNotify.exe
 *.pdb
-*.pdb
 *.obj
 
 # 运行时文件
 logs/
+config.json
 current.txt
 
 # 其他

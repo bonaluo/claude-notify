@@ -583,15 +583,46 @@ namespace ClaudeNotify
         {
             try
             {
-                string path = Path.Combine(_baseDir, "current.txt");
+                string path = Path.Combine(_baseDir, "config.json");
                 if (File.Exists(path))
                 {
-                    string name = File.ReadAllText(path, Encoding.UTF8).Trim();
-                    if (name.Length > 0) return name;
+                    var d = Json.DeserializeDict(File.ReadAllText(path, Encoding.UTF8));
+                    string name = Json.Str(d, "profile", "");
+                    if (!string.IsNullOrEmpty(name)) return name;
+                }
+            }
+            catch { }
+
+            // 兼容旧版 current.txt，读取后自动迁移为 config.json
+            try
+            {
+                string legacy = Path.Combine(_baseDir, "current.txt");
+                if (File.Exists(legacy))
+                {
+                    string name = File.ReadAllText(legacy, Encoding.UTF8).Trim();
+                    if (name.Length > 0)
+                    {
+                        WriteConfig(name);
+                        try { File.Delete(legacy); } catch { }
+                        Log("migrated current.txt to config.json: " + name);
+                        return name;
+                    }
                 }
             }
             catch { }
             return "standard";
+        }
+
+        private static void WriteConfig(string profile)
+        {
+            string json = "{\n  \"profile\": \"" + EscapeJson(profile) + "\"\n}\n";
+            File.WriteAllText(Path.Combine(_baseDir, "config.json"), json, new UTF8Encoding(false));
+        }
+
+        private static string EscapeJson(string text)
+        {
+            if (text == null) return "";
+            return text.Replace("\\", "\\\\").Replace("\"", "\\\"");
         }
 
         private static int UseProfile(string name)
@@ -605,7 +636,7 @@ namespace ClaudeNotify
             }
             try
             {
-                File.WriteAllText(Path.Combine(_baseDir, "current.txt"), name, new UTF8Encoding(false));
+                WriteConfig(name);
                 Console.WriteLine("已切换策略: " + name);
                 Log("profile switched: " + name);
                 return 0;
@@ -686,7 +717,7 @@ namespace ClaudeNotify
                 "  ClaudeNotify.exe --simulate-state muted|locked|muted_locked  模拟系统状态\n" +
                 "\n" +
                 "策略文件: <程序目录>\\profiles\\*.json\n" +
-                "当前策略: <程序目录>\\current.txt\n" +
+                "当前配置: <程序目录>\\config.json（{\"profile\": \"策略名\"}）\n" +
                 "日志:     <程序目录>\\logs\\notify.log\n";
             Console.WriteLine(text);
             WriteStatusFile(text);

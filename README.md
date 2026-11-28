@@ -11,17 +11,17 @@ claude-notify/
 ├── ClaudeNotify.cs          # 主程序（C# 5，.NET Framework 4.8）
 ├── build.ps1                # 编译脚本（使用系统自带 csc.exe，无需 .NET SDK）
 ├── install.ps1              # 编译并安装到全局目录
-├── current.txt.example      # 默认策略示例
+├── config.json.example      # 默认配置示例（当前策略）
 ├── profiles/                # 策略文件
 │   ├── standard.json        # 标准：声音 + 弹窗
 │   ├── quiet.json           # 安静：只弹窗
 │   ├── sound-only.json      # 只发声（静音时改弹窗）
 │   └── aggressive.json      # 强制：取消静音 + 音量 70% + TTS
 ├── README.md
-└── .gitignore               # 忽略 exe、logs、current.txt
+└── .gitignore               # 忽略 exe、logs、config.json
 ```
 
-安装目标：`C:\Users\XFYMT\.claude\claude-notify\`（exe + profiles + README + current.txt + logs）。
+安装目标：`~/.claude/scripts/claude-notify/`（exe + profiles + README + config.json + logs）。`~/.claude/scripts` 作为所有脚本工具的总目录，每个工具占一个子目录，避免 `~/.claude` 根下越来越杂乱。
 
 ## 构建与安装
 
@@ -29,7 +29,7 @@ claude-notify/
 # 只编译（产物在仓库目录）
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 
-# 编译并安装到全局目录（保留已安装的 current.txt 和 logs）
+# 编译并安装到全局目录（保留已安装的 config.json 和 logs）
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 # 重置当前策略为 standard
@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -ResetProfile
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoBuild
 ```
 
-**开发流程：先改本仓库源码 → 构建/安装 → 再验证全局副本。** 不要直接修改 `C:\Users\XFYMT\.claude\claude-notify\` 里的 exe 或源码（那是安装产物）。
+**开发流程：先改本仓库源码 → 构建/安装 → 再验证全局副本。** 不要直接修改 `~/.claude/scripts/claude-notify/` 里的 exe 或源码（那是安装产物）。
 
 ## hooks 配置
 
@@ -49,19 +49,19 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoBuild
 {
   "hooks": {
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/claude-notify/ClaudeNotify.exe", "args": ["--event", "done", "--stdin"], "async": true } ] }
+      { "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/scripts/claude-notify/ClaudeNotify.exe", "args": ["--event", "done", "--stdin"], "async": true } ] }
     ],
     "StopFailure": [
-      { "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/claude-notify/ClaudeNotify.exe", "args": ["--event", "api_error", "--stdin"], "async": true } ] }
+      { "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/scripts/claude-notify/ClaudeNotify.exe", "args": ["--event", "api_error", "--stdin"], "async": true } ] }
     ],
     "PermissionRequest": [
-      { "matcher": "*", "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/claude-notify/ClaudeNotify.exe", "args": ["--event", "permission", "--stdin"], "async": true } ] }
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/scripts/claude-notify/ClaudeNotify.exe", "args": ["--event", "permission", "--stdin"], "async": true } ] }
     ],
     "PreToolUse": [
-      { "matcher": "AskUserQuestion", "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/claude-notify/ClaudeNotify.exe", "args": ["--event", "question", "--stdin"], "async": true } ] }
+      { "matcher": "AskUserQuestion", "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/scripts/claude-notify/ClaudeNotify.exe", "args": ["--event", "question", "--stdin"], "async": true } ] }
     ],
     "Notification": [
-      { "matcher": "idle_prompt", "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/claude-notify/ClaudeNotify.exe", "args": ["--event", "idle", "--stdin"], "async": true } ] }
+      { "matcher": "idle_prompt", "hooks": [ { "type": "command", "command": "C:/Users/XFYMT/.claude/scripts/claude-notify/ClaudeNotify.exe", "args": ["--event", "idle", "--stdin"], "async": true } ] }
     ]
   }
 }
@@ -79,11 +79,13 @@ CLI 与 VS Code 扩展共享 `~/.claude/settings.json`，同一套 hooks 在两�
 
 ## 切换策略
 
-编辑安装目录下的 `current.txt`，写入策略名（下一个事件立即生效，无需重启）：
+编辑安装目录下的 `config.json`，把 `profile` 改为策略名（下一个事件立即生效，无需重启）：
 
+```json
+{ "profile": "standard" }
 ```
-standard | quiet | sound-only | aggressive
-```
+
+可选值：`standard` | `quiet` | `sound-only` | `aggressive`
 
 或：
 
