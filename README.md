@@ -139,7 +139,7 @@ ClaudeNotify.exe --list
       },
       "tts": { "enabled": false, "text": "任务完成" },
       "popup": {
-        "title": "Claude Code · {session}",
+        "title": "Claude Code ({source}) · {session}",
         "text": "任务完成",
         "subtitle": "{cwd}",
         "duration_ms": 5000,
@@ -150,9 +150,9 @@ ClaudeNotify.exe --list
 }
 ```
 
-占位符：`{session}`（会话名，如 `singboxgui-23`）、`{cwd}`（工作目录完整路径）、`{cwd_name}`（目录名）、`{error}`（中文错误名）、`{error_raw}`、`{tool}`、`{message}`、`{detail}`、`{question}`、`{notification}`。
+占位符：`{session}`（会话名，如 `singboxgui-23`）、`{source}`（入口类型：CLI / VSCode / Desktop / Web）、`{cwd}`（工作目录完整路径）、`{cwd_name}`（目录名）、`{error}`（中文错误名）、`{error_raw}`、`{tool}`、`{message}`、`{detail}`、`{question}`、`{notification}`。
 
-会话名从 `~/.claude/sessions/<pid>.json` 按 hook 输入中的 `session_id` 匹配读取（CLI 与 VSCode 扩展都会写入）；读不到时回退为工作目录名，再回退为 session_id 前 8 位。弹窗标题默认显示 `Claude Code · {session}`，副标题显示完整工作目录，便于同时开多个会话时区分。
+会话名和入口类型从 `~/.claude/sessions/<pid>.json` 按 hook 输入中的 `session_id` 匹配读取（`name` 与 `entrypoint` 字段，CLI 与 VSCode 扩展都会写入）；读不到名称时回退为工作目录名，再回退为 session_id 前 8 位；读不到入口类型时回退为 `CLI`。弹窗标题默认显示 `Claude Code ({source}) · {session}`，副标题显示完整工作目录，便于同时开多个会话时区分。
 
 - 只想要声音：`"channels": ["sound"]`
 - 只想要弹窗：`"channels": ["popup"]`

@@ -403,27 +403,35 @@ namespace ClaudeNotify
 
             string sessionId = Json.Str(input, "session_id", "");
             string cwd = Json.Str(input, "cwd", "");
-            string sessionName = GetSessionName(sessionId);
+            SessionMeta meta = GetSessionMeta(sessionId);
+            string sessionName = meta.Name;
             if (string.IsNullOrEmpty(sessionName)) sessionName = CwdName(cwd);
             if (string.IsNullOrEmpty(sessionName))
                 sessionName = sessionId.Length > 8 ? sessionId.Substring(0, 8) : sessionId;
             vars["session"] = sessionName;
+            vars["source"] = SourceName(meta.Entrypoint);
             vars["cwd"] = cwd;
             vars["cwd_name"] = CwdName(cwd);
             return vars;
         }
 
-        /// <summary>从 ~/.claude/sessions/*.json 中按 session_id 查找会话名称（如 singboxgui-23）。</summary>
-        private static string GetSessionName(string sessionId)
+        private sealed class SessionMeta
         {
-            if (string.IsNullOrEmpty(sessionId)) return "";
+            public string Name = "";
+            public string Entrypoint = "";
+        }
+
+        /// <summary>从 ~/.claude/sessions/*.json 中按 session_id 查找会话名与入口类型。</summary>
+        private static SessionMeta GetSessionMeta(string sessionId)
+        {
+            var meta = new SessionMeta();
+            if (string.IsNullOrEmpty(sessionId)) return meta;
             try
             {
                 string dir = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                     ".claude", "sessions");
-                if (!Directory.Exists(dir)) return "";
-                string best = "";
+                if (!Directory.Exists(dir)) return meta;
                 long bestTs = -1;
                 foreach (string file in Directory.GetFiles(dir, "*.json"))
                 {
@@ -433,21 +441,35 @@ namespace ClaudeNotify
                         if (d == null) continue;
                         if (!string.Equals(Json.Str(d, "sessionId", ""), sessionId,
                                            StringComparison.OrdinalIgnoreCase)) continue;
-                        string name = Json.Str(d, "name", "");
-                        if (string.IsNullOrEmpty(name)) continue;
                         long ts = 0;
                         object raw;
                         if (d.TryGetValue("updatedAt", out raw) && raw != null)
                         {
                             try { ts = Convert.ToInt64(raw); } catch { }
                         }
-                        if (ts >= bestTs) { best = name; bestTs = ts; }
+                        if (ts >= bestTs)
+                        {
+                            meta.Name = Json.Str(d, "name", meta.Name);
+                            meta.Entrypoint = Json.Str(d, "entrypoint", meta.Entrypoint);
+                            bestTs = ts;
+                        }
                     }
                     catch { }
                 }
-                return best;
             }
-            catch { return ""; }
+            catch { }
+            return meta;
+        }
+
+        private static string SourceName(string entrypoint)
+        {
+            if (string.IsNullOrEmpty(entrypoint)) return "CLI";
+            string e = entrypoint.ToLowerInvariant();
+            if (e == "cli") return "CLI";
+            if (e == "claude-vscode" || e == "vscode") return "VSCode";
+            if (e == "claude-desktop" || e == "desktop") return "Desktop";
+            if (e == "web" || e == "claude-web") return "Web";
+            return entrypoint;
         }
 
         private static string CwdName(string cwd)
@@ -857,7 +879,7 @@ namespace ClaudeNotify
             var done = new EventPolicy();
             done.Channels = new List<string> { "sound", "popup" };
             done.Wav = @"C:\Windows\Media\Windows Notify System Generic.wav";
-            done.PopupTitle = "Claude Code · {session}";
+            done.PopupTitle = "Claude Code ({source}) · {session}";
             done.PopupText = "任务完成";
             done.PopupSubtitle = "{cwd}";
             done.DurationMs = 5000;
@@ -869,7 +891,7 @@ namespace ClaudeNotify
             err.Wav = @"C:\Windows\Media\Windows Error.wav";
             err.TtsEnabled = true;
             err.TtsText = "任务中断，{error}";
-            err.PopupTitle = "Claude Code · {session} · 任务中断";
+            err.PopupTitle = "Claude Code ({source}) · {session}";
             err.PopupText = "API 异常：{error}";
             err.PopupSubtitle = "{cwd}";
             err.DurationMs = 10000;
@@ -879,7 +901,7 @@ namespace ClaudeNotify
             var perm = new EventPolicy();
             perm.Channels = new List<string> { "sound", "popup" };
             perm.Wav = @"C:\Windows\Media\Windows Notify Messaging.wav";
-            perm.PopupTitle = "Claude Code · {session}";
+            perm.PopupTitle = "Claude Code ({source}) · {session}";
             perm.PopupText = "需要你的授权：{tool}";
             perm.PopupSubtitle = "{cwd}";
             perm.DurationMs = 8000;
@@ -889,7 +911,7 @@ namespace ClaudeNotify
             var q = new EventPolicy();
             q.Channels = new List<string> { "sound", "popup" };
             q.Wav = @"C:\Windows\Media\Windows Notify Calendar.wav";
-            q.PopupTitle = "Claude Code · {session}";
+            q.PopupTitle = "Claude Code ({source}) · {session}";
             q.PopupText = "需要你回答：{question}";
             q.PopupSubtitle = "{cwd}";
             q.DurationMs = 8000;
@@ -898,7 +920,7 @@ namespace ClaudeNotify
 
             var idle = new EventPolicy();
             idle.Channels = new List<string> { "popup" };
-            idle.PopupTitle = "Claude Code · {session}";
+            idle.PopupTitle = "Claude Code ({source}) · {session}";
             idle.PopupText = "Claude 正在等待你";
             idle.PopupSubtitle = "{cwd}";
             idle.DurationMs = 5000;
