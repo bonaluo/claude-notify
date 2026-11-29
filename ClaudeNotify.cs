@@ -138,6 +138,15 @@ namespace ClaudeNotify
                 return 0;
             }
 
+            string permissionMode = Json.Str(input, "permission_mode", "");
+            string toolName = Json.Str(input, "tool_name", "");
+            if (eventName == "permission" && profile.SkipBypassPermission &&
+                string.Equals(permissionMode, "bypassPermissions", StringComparison.OrdinalIgnoreCase))
+            {
+                Log("skip permission notify: mode=bypassPermissions tool=" + toolName);
+                return 0;
+            }
+
             if (profile.ThrottleMs > 0 && IsThrottled(eventName, profile.ThrottleMs))
             {
                 Log("throttled: " + eventName);
@@ -176,8 +185,8 @@ namespace ClaudeNotify
             }
 
             Log(string.Format(
-                "event={0} profile={1} muted={2}(known={3}) locked={4} quns={5} max_alert={6} channels=[{7}] dry_run={8}",
-                eventName, profile.Name, muted, muteKnown, locked, quns, maxAlert,
+                "event={0} profile={1} mode={2} tool={3} muted={4}(known={5}) locked={6} quns={7} max_alert={8} channels=[{9}] dry_run={10}",
+                eventName, profile.Name, permissionMode, toolName, muted, muteKnown, locked, quns, maxAlert,
                 string.Join(",", channels.ToArray()), dryRun));
 
             if (channels.Count == 0)
@@ -403,8 +412,10 @@ namespace ClaudeNotify
 
             string sessionId = Json.Str(input, "session_id", "");
             string cwd = Json.Str(input, "cwd", "");
+            string transcriptPath = Json.Str(input, "transcript_path", "");
             SessionMeta meta = GetSessionMeta(sessionId);
-            string sessionName = meta.Name;
+            string sessionName = GetCustomTitle(transcriptPath);
+            if (string.IsNullOrEmpty(sessionName)) sessionName = meta.Name;
             if (string.IsNullOrEmpty(sessionName)) sessionName = CwdName(cwd);
             if (string.IsNullOrEmpty(sessionName))
                 sessionName = sessionId.Length > 8 ? sessionId.Substring(0, 8) : sessionId;
@@ -470,6 +481,31 @@ namespace ClaudeNotify
             if (e == "claude-desktop" || e == "desktop") return "Desktop";
             if (e == "web" || e == "claude-web") return "Web";
             return entrypoint;
+        }
+
+        /// <summary>读取 transcript 中最后一条 custom-title（/rename 与 VSCode 面板重命名都会写入）。</summary>
+        private static string GetCustomTitle(string transcriptPath)
+        {
+            if (string.IsNullOrEmpty(transcriptPath) || !File.Exists(transcriptPath)) return "";
+            try
+            {
+                string last = "";
+                foreach (string line in File.ReadLines(transcriptPath, Encoding.UTF8))
+                {
+                    if (line.IndexOf("custom-title", StringComparison.Ordinal) < 0) continue;
+                    try
+                    {
+                        var d = Json.DeserializeDict(line);
+                        if (d == null) continue;
+                        if (!string.Equals(Json.Str(d, "type", ""), "custom-title", StringComparison.Ordinal)) continue;
+                        string title = Json.Str(d, "customTitle", "");
+                        if (!string.IsNullOrEmpty(title)) last = title;
+                    }
+                    catch { }
+                }
+                return last;
+            }
+            catch { return ""; }
         }
 
         private static string CwdName(string cwd)
@@ -852,6 +888,7 @@ namespace ClaudeNotify
         public string WhenMutedAndLocked = "none";
         public MaxAlertConfig MaxAlert = new MaxAlertConfig();
         public int ThrottleMs = 1500;
+        public bool SkipBypassPermission = true;
         public Dictionary<string, EventPolicy> Events = new Dictionary<string, EventPolicy>();
 
         public static Profile Load(string path)
@@ -883,6 +920,7 @@ namespace ClaudeNotify
                     p.MaxAlert.Restore = Json.Bool(ma, "restore", true);
                 }
                 p.ThrottleMs = Json.Int(root, "throttle_ms", 1500);
+                p.SkipBypassPermission = Json.Bool(root, "skip_permission_in_bypass", true);
 
                 var events = Json.Obj(root, "events");
                 if (events != null)

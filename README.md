@@ -132,6 +132,7 @@ ClaudeNotify.exe --list
     "restore": true                     // 提示结束后恢复原静音/音量
   },
   "throttle_ms": 1500,                  // 同一事件的最小间隔，防止连续弹
+  "skip_permission_in_bypass": true,     // bypassPermissions 模式下跳过权限通知
   "events": {
     "done": {
       "channels": ["sound", "popup"],   // 可用 sound / popup；空数组 = 不提示
@@ -154,12 +155,13 @@ ClaudeNotify.exe --list
 
 占位符：`{session}`（会话名，如 `singboxgui-23`）、`{source}`（入口类型：CLI / VSCode / Desktop / Web）、`{cwd}`（工作目录完整路径）、`{cwd_name}`（目录名）、`{error}`（中文错误名）、`{error_raw}`、`{tool}`、`{message}`、`{detail}`、`{question}`、`{notification}`。
 
-会话名和入口类型从 `~/.claude/sessions/<pid>.json` 按 hook 输入中的 `session_id` 匹配读取（`name` 与 `entrypoint` 字段，CLI 与 VSCode 扩展都会写入）；读不到名称时回退为工作目录名，再回退为 session_id 前 8 位；读不到入口类型时回退为 `CLI`。弹窗标题默认显示 `Claude Code ({source}) · {session}`，副标题显示完整工作目录，便于同时开多个会话时区分。
+会话名优先读取 hook 输入 `transcript_path` 指向的会话记录中最后一条 `custom-title`（`/rename` 与 VSCode 面板的 `Rename Session Tab` 都会写入）；读不到时回退到 `~/.claude/sessions/<pid>.json` 的 `name`（CLI `/rename` 写入），再回退为工作目录名、session_id 前 8 位。入口类型从 `sessions/<pid>.json` 的 `entrypoint` 读取，读不到时回退为 `CLI`。弹窗标题默认显示 `Claude Code ({source}) · {session}`，副标题显示完整工作目录，便于同时开多个会话时区分。
 
 - 只想要声音：`"channels": ["sound"]`
 - 只想要弹窗：`"channels": ["popup"]`
 - 某个事件不提示：`"channels": []`
 - 关闭"每次回答都提示"：把 `done` 的 `channels` 改成 `[]`
+- bypass 模式：`skip_permission_in_bypass` 为 `true`（默认）时，hook 输入 `permission_mode` 为 `bypassPermissions` 的权限事件不提示。注意 VSCode 扩展存在已知问题（状态栏显示 bypass，个别工具仍走权限询问），此开关可避免误报；日志会记录 `permission_mode` 与 `tool_name` 便于确认。
 
 ## 测试与排查
 
