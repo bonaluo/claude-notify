@@ -155,7 +155,7 @@ ClaudeNotify.exe --list
 
 占位符：`{session}`（会话名，如 `singboxgui-23`）、`{source}`（入口类型：CLI / VSCode / Desktop / Web）、`{cwd}`（工作目录完整路径）、`{cwd_name}`（目录名）、`{error}`（中文错误名）、`{error_raw}`、`{tool}`、`{message}`、`{detail}`、`{question}`、`{notification}`。
 
-会话名优先读取 hook 输入 `transcript_path` 指向的会话记录中最后一条 `custom-title`（`/rename` 与 VSCode 面板的 `Rename Session Tab` 都会写入）；读不到时回退到 `~/.claude/sessions/<pid>.json` 的 `name`（CLI `/rename` 写入），再回退为工作目录名、session_id 前 8 位。入口类型从 `sessions/<pid>.json` 的 `entrypoint` 读取，读不到时回退为 `CLI`。弹窗标题默认显示 `Claude Code ({source}) · {session}`，副标题显示完整工作目录，便于同时开多个会话时区分。
+会话名读取顺序：① transcript 中最后一条 `custom-title`（`/rename` 与 VSCode 面板的 `Rename Session Tab` 写入）；② transcript 中最后一条 `ai-title`（Claude Code 自动生成的标题，VSCode 面板/标签通常显示的就是它）；③ `~/.claude/sessions/<pid>.json` 的 `name`（`/rename` 写入，或派生名如 `missav-9e`）；④ 工作目录名；⑤ session_id 前 8 位。入口类型从 `sessions/<pid>.json` 的 `entrypoint` 读取，读不到时回退为 `CLI`。弹窗标题默认显示 `Claude Code ({source}) · {session}`，副标题显示完整工作目录，便于同时开多个会话时区分。
 
 - 只想要声音：`"channels": ["sound"]`
 - 只想要弹窗：`"channels": ["popup"]`

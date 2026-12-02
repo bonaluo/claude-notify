@@ -414,7 +414,11 @@ namespace ClaudeNotify
             string cwd = Json.Str(input, "cwd", "");
             string transcriptPath = Json.Str(input, "transcript_path", "");
             SessionMeta meta = GetSessionMeta(sessionId);
-            string sessionName = GetCustomTitle(transcriptPath);
+            string customTitle;
+            string aiTitle;
+            GetTranscriptTitles(transcriptPath, out customTitle, out aiTitle);
+            string sessionName = customTitle;
+            if (string.IsNullOrEmpty(sessionName)) sessionName = aiTitle;
             if (string.IsNullOrEmpty(sessionName)) sessionName = meta.Name;
             if (string.IsNullOrEmpty(sessionName)) sessionName = CwdName(cwd);
             if (string.IsNullOrEmpty(sessionName))
@@ -483,29 +487,39 @@ namespace ClaudeNotify
             return entrypoint;
         }
 
-        /// <summary>读取 transcript 中最后一条 custom-title（/rename 与 VSCode 面板重命名都会写入）。</summary>
-        private static string GetCustomTitle(string transcriptPath)
+        /// <summary>读取 transcript 中最后一条标题记录：custom-title（重命名）与 ai-title（自动标题）。</summary>
+        private static void GetTranscriptTitles(string transcriptPath, out string customTitle, out string aiTitle)
         {
-            if (string.IsNullOrEmpty(transcriptPath) || !File.Exists(transcriptPath)) return "";
+            customTitle = "";
+            aiTitle = "";
+            if (string.IsNullOrEmpty(transcriptPath) || !File.Exists(transcriptPath)) return;
             try
             {
-                string last = "";
                 foreach (string line in File.ReadLines(transcriptPath, Encoding.UTF8))
                 {
-                    if (line.IndexOf("custom-title", StringComparison.Ordinal) < 0) continue;
+                    bool hasCustom = line.IndexOf("custom-title", StringComparison.Ordinal) >= 0;
+                    bool hasAi = line.IndexOf("ai-title", StringComparison.Ordinal) >= 0;
+                    if (!hasCustom && !hasAi) continue;
                     try
                     {
                         var d = Json.DeserializeDict(line);
                         if (d == null) continue;
-                        if (!string.Equals(Json.Str(d, "type", ""), "custom-title", StringComparison.Ordinal)) continue;
-                        string title = Json.Str(d, "customTitle", "");
-                        if (!string.IsNullOrEmpty(title)) last = title;
+                        string type = Json.Str(d, "type", "");
+                        if (string.Equals(type, "custom-title", StringComparison.Ordinal))
+                        {
+                            string t = Json.Str(d, "customTitle", "");
+                            if (!string.IsNullOrEmpty(t)) customTitle = t;
+                        }
+                        else if (string.Equals(type, "ai-title", StringComparison.Ordinal))
+                        {
+                            string t = Json.Str(d, "aiTitle", "");
+                            if (!string.IsNullOrEmpty(t)) aiTitle = t;
+                        }
                     }
                     catch { }
                 }
-                return last;
             }
-            catch { return ""; }
+            catch { }
         }
 
         private static string CwdName(string cwd)
