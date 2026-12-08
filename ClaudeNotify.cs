@@ -27,9 +27,15 @@ namespace ClaudeNotify
         private static SpeechSynthesizer _synth;
         private static Thread _beepThread;
 
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
         [STAThread]
         private static int Main(string[] args)
         {
+            // 必须在创建任何窗口前声明 DPI 感知，否则 Windows 会把窗口位图拉伸（4K 150% 下文字模糊）
+            try { SetProcessDPIAware(); } catch { }
+
             _baseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             _logDir = Path.Combine(_baseDir, "logs");
             try { Directory.CreateDirectory(_logDir); } catch { }
@@ -1409,9 +1415,10 @@ namespace ClaudeNotify
             int top = (int)(12 * _scale);
             int width = Width - left - (int)(14 * _scale);
 
-            using (var titleFont = new Font("Microsoft YaHei UI", 11f * _scale, FontStyle.Bold, GraphicsUnit.Point))
-            using (var bodyFont = new Font("Microsoft YaHei UI", 10f * _scale, FontStyle.Regular, GraphicsUnit.Point))
-            using (var subFont = new Font("Microsoft YaHei UI", 8.5f * _scale, FontStyle.Regular, GraphicsUnit.Point))
+            // 字体用 Point 单位，DPI 感知后已按系统 DPI 渲染，不能再乘缩放系数
+            using (var titleFont = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold, GraphicsUnit.Point))
+            using (var bodyFont = new Font("Microsoft YaHei UI", 10f, FontStyle.Regular, GraphicsUnit.Point))
+            using (var subFont = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Regular, GraphicsUnit.Point))
             using (var titleBrush = new SolidBrush(Color.FromArgb(242, 242, 247)))
             using (var bodyBrush = new SolidBrush(Color.FromArgb(196, 196, 208)))
             using (var subBrush = new SolidBrush(Color.FromArgb(138, 138, 152)))

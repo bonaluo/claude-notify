@@ -181,7 +181,7 @@ ClaudeNotify.exe --dry-run --event done --simulate-state muted
 
 - **静音检测 / 音量控制**：CoreAudio `IAudioEndpointVolume`（COM interop），无需管理员权限。
 - **锁屏检测**：`SHQueryUserNotificationState`（1 = 锁屏/屏保/非活动会话），回退到 `OpenInputDesktop` 桌面名。
-- **弹窗**：WinForms 自绘窗口，`TopMost` + `WS_EX_NOACTIVATE`（不抢焦点），右下角，DPI 自适应。
+- **弹窗**：WinForms 自绘窗口，`TopMost` + `WS_EX_NOACTIVATE`（不抢焦点），右下角；启动时 `SetProcessDPIAware` 声明 DPI 感知，按物理像素绘制，150%/200% 缩放下文字清晰不模糊。
 - **提示音**：`System.Media.SoundPlayer` 播放 WAV；`kernel32!Beep` 播放 beep 序列。
 - **TTS**：`System.Speech.Synthesis`，自动选择 zh-CN 语音（如 Microsoft Huihui）。
 - **节流**：`%TEMP%\ClaudeNotify.throttle.json` 记录各事件上次触发时间。
